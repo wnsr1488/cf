@@ -68,7 +68,7 @@
         <!-- Login Overlay -->
         <div v-if="!isLoggedIn" class="fixed inset-0 z-[200] flex items-center justify-center bg-slate-900/60 backdrop-blur-md px-6">
             <div class="bg-white w-full max-w-md p-10 rounded-[2.5rem] shadow-2xl border border-slate-100">
-                <div class="mb-8 text-center">
+                <div class="mb-5 text-center">
                     <div class="w-20 h-20 bg-blue-600 text-white rounded-[2rem] flex items-center justify-center shadow-xl shadow-blue-200 mx-auto mb-6">
                         <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                     </div>
@@ -79,11 +79,11 @@
                 <form @submit.prevent="handleLogin" class="space-y-6">
                     <div class="space-y-2">
                         <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">用户名</label>
-                        <input v-model="loginForm.username" type="text" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" placeholder="admin" required>
+                        <input v-model="loginForm.username" type="text" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" placeholder="admin" required>
                     </div>
                     <div class="space-y-2">
                         <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">密码</label>
-                        <input v-model="loginForm.password" type="password" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" placeholder="••••••••" required>
+                        <input v-model="loginForm.password" type="password" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" placeholder="••••••••" required>
                     </div>
                     <!-- OTP Input (Conditional) -->
                     <div v-if="loginForm.showOtp" class="space-y-2 animate-bounce">
@@ -99,25 +99,46 @@
         </div>
 
         <div v-else class="container mx-auto px-6 py-10 max-w-[1600px]">
-            <!-- Change Password Modal -->
+            <!-- Settings Modal -->
             <div v-if="showPwdModal" class="fixed inset-0 z-[250] flex items-center justify-center bg-slate-900/60 backdrop-blur-md px-6">
-                <div class="bg-white w-full max-w-md p-10 rounded-[2.5rem] shadow-2xl border border-slate-100">
-                    <div class="mb-8 text-center">
-                        <h2 class="text-3xl font-black text-slate-900">管理设置</h2>
-                        <p class="text-slate-500 mt-2 font-medium">修改管理员密码</p>
+                <div class="bg-white w-full max-w-lg max-h-[85vh] overflow-y-auto p-6 rounded-[2rem] shadow-2xl border border-slate-100 custom-scrollbar">
+                    <div class="mb-5 text-center">
+                        <h2 class="text-2xl font-black text-slate-900">管理设置</h2>
+                        <p class="text-slate-500 mt-1 text-sm font-medium">配置 Cloudflare API 与管理员密码</p>
                     </div>
-                    <form @submit.prevent="handleChangePassword" class="space-y-6">
+
+                    <form @submit.prevent="handleSaveCfConfig" class="space-y-4 bg-blue-50/60 border border-blue-100 rounded-[1.5rem] p-5 mb-6">
+                        <div>
+                            <h3 class="text-base font-black text-slate-900">Cloudflare API 配置</h3>
+                            <p class="text-sm text-slate-500 mt-1">Token 不会回显；已设置时可留空，只更新 Account ID。</p>
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">CF_API_TOKEN</label>
+                            <input v-model="cfConfigForm.cf_api_token" type="password" class="w-full px-4 py-3 rounded-xl border border-blue-100 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-base font-medium" :placeholder="cfConfigStatus.has_api_token ? `已设置：${cfConfigStatus.api_token_masked}` : '请输入 Cloudflare API Token'">
+                        </div>
+                        <div class="space-y-2">
+                            <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">CF_ACCOUNT_ID</label>
+                            <input v-model="cfConfigForm.cf_account_id" type="text" class="w-full px-4 py-3 rounded-xl border border-blue-100 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-base font-medium mono" placeholder="请输入 Cloudflare Account ID" required>
+                        </div>
+                        <button type="submit" :disabled="loading" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-black text-lg shadow-xl shadow-blue-100 transition-all active:scale-95 disabled:opacity-50">保存 Cloudflare 配置</button>
+                    </form>
+
+                    <form @submit.prevent="handleChangePassword" class="space-y-4">
+                        <div>
+                            <h3 class="text-base font-black text-slate-900">修改管理员密码</h3>
+                            <p class="text-sm text-slate-500 mt-1">修改后需要重新登录。</p>
+                        </div>
                         <div class="space-y-2">
                             <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">当前密码</label>
-                            <input v-model="pwdForm.old_password" type="password" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" required>
+                            <input v-model="pwdForm.old_password" type="password" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" required>
                         </div>
                         <div class="space-y-2">
                             <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">新密码</label>
-                            <input v-model="pwdForm.new_password" type="password" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" required>
+                            <input v-model="pwdForm.new_password" type="password" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-lg font-medium" required>
                         </div>
                         <div class="flex gap-4">
-                            <button type="button" @click="showPwdModal = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-4 rounded-2xl font-black text-lg transition-all active:scale-95">取消</button>
-                            <button type="submit" :disabled="loading" class="flex-2 bg-blue-600 hover:bg-blue-700 text-white py-4 px-8 rounded-2xl font-black text-lg shadow-xl shadow-blue-100 transition-all active:scale-95 disabled:opacity-50">确认修改</button>
+                            <button type="button" @click="showPwdModal = false" class="flex-1 bg-slate-100 hover:bg-slate-200 text-slate-600 py-3 rounded-xl font-black text-base transition-all active:scale-95">关闭</button>
+                            <button type="submit" :disabled="loading" class="flex-2 bg-slate-900 hover:bg-slate-800 text-white py-3 px-6 rounded-xl font-black text-base shadow-xl shadow-slate-200 transition-all active:scale-95 disabled:opacity-50">确认修改</button>
                         </div>
                     </form>
                 </div>
@@ -142,7 +163,7 @@
                         </div>
                         <div class="space-y-2">
                             <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">输入验证码完成绑定</label>
-                            <input v-model="totpVerifyForm.code" type="text" maxlength="6" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-xl font-bold tracking-[0.5em] text-center" placeholder="000000">
+                            <input v-model="totpVerifyForm.code" type="text" maxlength="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-blue-50 focus:border-blue-400 outline-none transition-all text-xl font-bold tracking-[0.5em] text-center" placeholder="000000">
                         </div>
                         <div class="flex gap-4">
                             <button @click="showTotpModal = false" class="flex-1 bg-slate-100 text-slate-600 py-4 rounded-2xl font-black transition-all">取消</button>
@@ -158,7 +179,7 @@
                         </div>
                         <div class="space-y-2">
                             <label class="text-xs font-black text-slate-400 uppercase tracking-widest ml-1">输入验证码确认关闭</label>
-                            <input v-model="totpVerifyForm.code" type="text" maxlength="6" class="w-full px-6 py-4 rounded-2xl border border-slate-200 focus:ring-4 focus:ring-rose-50 focus:border-rose-400 outline-none transition-all text-xl font-bold tracking-[0.5em] text-center" placeholder="000000">
+                            <input v-model="totpVerifyForm.code" type="text" maxlength="6" class="w-full px-4 py-3 rounded-xl border border-slate-200 focus:ring-4 focus:ring-rose-50 focus:border-rose-400 outline-none transition-all text-xl font-bold tracking-[0.5em] text-center" placeholder="000000">
                         </div>
                         <div class="flex gap-4">
                             <button @click="showTotpModal = false" class="flex-1 bg-slate-100 text-slate-600 py-4 rounded-2xl font-black transition-all">取消</button>
@@ -183,7 +204,7 @@
                     <button @click="handleOpenTotpModal" :class="totpStatus.enabled ? 'text-emerald-500' : 'text-slate-400'" class="hover:bg-slate-50 p-3 rounded-xl transition-all" title="谷歌验证器">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 11c0 3.517-1.009 6.799-2.753 9.571m-3.44-2.04l.054-.09A13.916 13.916 0 008 11a4 4 0 118 0c0 1.017-.07 2.019-.203 3m-2.118 6.844A21.88 21.88 0 0015.171 17m3.839 1.132c.645-2.266.99-4.659.99-7.132A8 8 0 008 4.07M3 15.364c.64-1.319 1-2.8 1-4.364 0-1.457.39-2.823 1.07-4"></path></svg>
                     </button>
-                    <button @click="showPwdModal = true" class="text-slate-400 hover:text-blue-500 p-3 transition-colors" title="修改密码">
+                    <button @click="handleOpenSettings" class="text-slate-400 hover:text-blue-500 p-3 transition-colors" title="管理设置">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path></svg>
                     </button>
                     <button @click="handleLogout" class="text-slate-400 hover:text-rose-500 p-3 transition-colors mr-2" title="退出登录">
@@ -217,7 +238,7 @@
                     <button 
                         @click="batchAdd" 
                         :disabled="loading"
-                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-4 rounded-2xl font-bold text-lg disabled:opacity-50 transition-all shadow-lg shadow-blue-100 flex items-center justify-center gap-2 active:scale-95">
+                        class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-xl font-bold text-lg disabled:opacity-50 transition-all shadow-lg shadow-blue-100 flex items-center justify-center gap-2 active:scale-95">
                         <span v-if="loading" class="animate-spin border-2 border-white border-t-transparent rounded-full w-5 h-5"></span>
                         {{ loading ? '正在提交...' : '立即批量添加' }}
                     </button>
@@ -486,6 +507,8 @@
                 const loginForm = ref({ username: '', password: '', otp_code: '', showOtp: false });
                 const showPwdModal = ref(false);
                 const pwdForm = ref({ old_password: '', new_password: '' });
+                const cfConfigForm = ref({ cf_api_token: '', cf_account_id: '' });
+                const cfConfigStatus = ref({ has_api_token: false, api_token_masked: '', account_id: '' });
                 const showTotpModal = ref(false);
                 const totpStatus = ref({ enabled: false });
                 const totpSetupData = ref({ secret: '', qr_code: '' });
@@ -555,6 +578,7 @@
                                 fetchZones();
                                 fetchStats();
                                 checkTotpStatus();
+                                loadCfConfig();
                             }
                         } else {
                             alert(data.detail || '登录失败');
@@ -591,6 +615,46 @@
                             }, 1500);
                         } else {
                             alert(data.detail || '修改失败');
+                        }
+                    } catch (e) {
+                        if (e.message !== 'Unauthorized') alert('网络错误');
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const loadCfConfig = async () => {
+                    if (!isLoggedIn.value) return;
+                    try {
+                        const res = await apiFetch(`${API_BASE}/config/cloudflare`);
+                        const data = await res.json();
+                        cfConfigStatus.value = data;
+                        cfConfigForm.value.cf_account_id = data.account_id || '';
+                        cfConfigForm.value.cf_api_token = '';
+                    } catch (e) {}
+                };
+
+                const handleOpenSettings = async () => {
+                    showPwdModal.value = true;
+                    await loadCfConfig();
+                };
+
+                const handleSaveCfConfig = async () => {
+                    loading.value = true;
+                    try {
+                        const res = await apiFetch(`${API_BASE}/config/cloudflare`, {
+                            method: 'POST',
+                            body: JSON.stringify(cfConfigForm.value)
+                        });
+                        const data = await res.json();
+                        if (res.ok) {
+                            cfConfigStatus.value = data;
+                            cfConfigForm.value.cf_api_token = '';
+                            showToast('Cloudflare 配置已保存');
+                            await fetchStats();
+                            await fetchZones();
+                        } else {
+                            alert(data.detail || '保存失败');
                         }
                     } catch (e) {
                         if (e.message !== 'Unauthorized') alert('网络错误');
@@ -909,12 +973,13 @@
                         fetchZones();
                         fetchStats();
                         checkTotpStatus();
+                        loadCfConfig();
                     }
                 });
 
                 return {
-                    isLoggedIn, loginForm, showPwdModal, pwdForm, showTotpModal, totpStatus, totpSetupData, totpVerifyForm,
-                    handleLogin, handleLogout, handleChangePassword, handleOpenTotpModal, handleEnableTotp, handleDisableTotp,
+                    isLoggedIn, loginForm, showPwdModal, pwdForm, cfConfigForm, cfConfigStatus, showTotpModal, totpStatus, totpSetupData, totpVerifyForm,
+                    handleLogin, handleLogout, handleChangePassword, handleOpenSettings, loadCfConfig, handleSaveCfConfig, handleOpenTotpModal, handleEnableTotp, handleDisableTotp,
                     domainInput, zones, selectedZones, results, loading, toast, currentPage, pageSize, paginationInfo, currentStatus,
                     stats, isProxyOnly, zoneHasProxy, zoneDnsCount, proxiedZonesCount, searchQuery, expandedDns, dnsData, dnsLoading, scanLoading,
                     fetchZones, fetchStats, filterStatus, toggleProxyFilter, scanCurrentPageProxy, filteredZones, handleSearch, changePage,

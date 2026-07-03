@@ -24,13 +24,16 @@ ADMIN_USERNAME = os.getenv("ADMIN_USERNAME", "admin")
 ADMIN_PASSWORD_HASH = os.getenv("ADMIN_PASSWORD_HASH") # 建议存储哈希
 TOTP_SECRET = os.getenv("TOTP_SECRET") # TOTP 密钥
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+pwd_context = CryptContext(schemes=["pbkdf2_sha256", "bcrypt"], deprecated="auto")
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="api/auth/login")
 
 def verify_password(plain_password, hashed_password):
     # 优先检查哈希
     if hashed_password:
-        return pwd_context.verify(plain_password, hashed_password)
+        try:
+            return pwd_context.verify(plain_password, hashed_password)
+        except ValueError:
+            return False
     # 兜底检查环境变量中的明文
     return plain_password == os.getenv("ADMIN_PASSWORD", "admin123456")
 
@@ -38,12 +41,12 @@ def update_env_password(new_password):
     """更新 .env 文件中的密码记录（存储为哈希更安全）"""
     hashed = get_password_hash(new_password)
     env_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env")
-    
+
     lines = []
     if os.path.exists(env_path):
         with open(env_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
-    
+
     # 更新或添加哈希
     hash_found = False
     new_lines = []
@@ -55,13 +58,13 @@ def update_env_password(new_password):
             continue # 移除明文密码，强制使用哈希
         else:
             new_lines.append(line)
-            
+
     if not hash_found:
         new_lines.append(f"ADMIN_PASSWORD_HASH={hashed}\n")
-        
+
     with open(env_path, "w", encoding="utf-8") as f:
         f.writelines(new_lines)
-    
+
     # 同时更新当前环境变量，避免重启才生效
     os.environ["ADMIN_PASSWORD_HASH"] = hashed
     if "ADMIN_PASSWORD" in os.environ:
@@ -94,7 +97,7 @@ async def get_current_user(token: str = Depends(oauth2_scheme)):
             raise credentials_exception
     except JWTError:
         raise credentials_exception
-    
+
     if username != ADMIN_USERNAME:
         raise credentials_exception
     return username
@@ -121,16 +124,16 @@ def get_totp_qr_base64(secret: str, username: str = None):
     if not username:
         username = ADMIN_USERNAME
     totp = pyotp.TOTP(secret)
-    
+
     # 构造显示名称：例如 Admin@MyServer
     node_name = os.uname().nodename if hasattr(os, 'uname') else 'Panel'
     display_name = f"{TOTP_ACCOUNT_PREFIX}:{username}@{node_name}"
-    
+
     provisioning_uri = totp.provisioning_uri(
-        name=display_name, 
+        name=display_name,
         issuer_name=TOTP_ISSUER
     )
-    
+
     img = qrcode.make(provisioning_uri)
     buffered = io.BytesIO()
     img.save(buffered, format="PNG")
@@ -143,7 +146,7 @@ def save_totp_secret(secret: str):
     if env_path.exists():
         with open(env_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
-    
+
     new_lines = []
     found = False
     for line in lines:
@@ -154,7 +157,7 @@ def save_totp_secret(secret: str):
             new_lines.append(line)
     if not found:
         new_lines.append(f"TOTP_SECRET={secret}\n")
-        
+
     with open(env_path, "w", encoding="utf-8") as f:
         f.writelines(new_lines)
     # 立即更新当前进程的环境变量
@@ -167,7 +170,7 @@ def disable_totp():
     if env_path.exists():
         with open(env_path, "r", encoding="utf-8") as f:
             lines = f.readlines()
-    
+
     new_lines = [l for l in lines if not l.startswith("TOTP_SECRET=")]
     with open(env_path, "w", encoding="utf-8") as f:
         f.writelines(new_lines)

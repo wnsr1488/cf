@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 import os
 import uvicorn
-from routes import auth_router, zone_router
+from routes import auth_router, config_router, zone_router
 
 app = FastAPI(title="CF域名管理系统")
 
@@ -18,6 +18,7 @@ app.add_middleware(
 
 # 注册路由
 app.include_router(auth_router.router)
+app.include_router(config_router.router)
 app.include_router(zone_router.router)
 
 # 托管前端页面
